@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Tangalar Yig'ish O'yini + Do'kon</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        height: 100vh;
+        font-family: "Segoe UI", sans-serif;
+        color: white;
+        overflow: hidden;
+        position: relative;
+      }
+
+      #three-canvas {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        z-index: 0;
+      }
+
+      .game-ui {
+        position: relative;
+        z-index: 10;
+        pointer-events: none;
+        width: 100%;
+        height: 100%;
+      }
+
+      .game-ui * {
+        pointer-events: auto;
+      }
+
+      .currency-panel {
+        position: absolute;
+        top: 15px;
+        left: 20px;
+        background: rgba(255, 255, 255, 0.1);
+        padding: 15px 25px;
+        border-radius: 10px;
+        border: 1px solid rgba(255, 215, 0, 0.6);
+        box-shadow: 0 0 15px rgba(255, 215, 0, 0.3);
+        font-size: 18px;
+        line-height: 1.6;
+        width: 320px;
+        max-height: 80%;
+        overflow-y: auto;
+      }
+
+      .currency-panel h2 {
+        color: gold;
+        font-size: 22px;
+        margin-bottom: 8px;
+        text-align: center;
+      }
+
+      .skin-in-currency {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 8px 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+
+      .skin-in-currency:last-child {
+        border-bottom: none;
+      }
+
+      .skin-icon-small {
+        font-size: 24px;
+        margin-right: 10px;
+        width: 30px;
+      }
+
+      .skin-price-small {
+        color: #00ff99;
+        font-weight: bold;
+        font-size: 16px;
+        min-width: 80px;
+        text-align: right;
+      }
+
+      .game-area {
+        position: absolute;
+        top: 20px;
+        right: 40px;
+        width: 1050px;
+        height: 700px;
+        border: 3px solid gold;
+        border-radius: 10px;
+        background: radial-gradient(
+          circle at center,
+          rgba(20, 20, 50, 0.6),
+          rgba(10, 10, 26, 0.8)
+        );
+        box-shadow: 0 0 25px rgba(255, 215, 0, 0.5);
+        overflow: hidden;
+      }
+
+      .controls {
+        position: absolute;
+        top: 10px;
+        right: 10px;
+        display: flex;
+        gap: 10px;
+      }
+
+      .btn {
+        padding: 8px 16px;
+        font-size: 16px;
+        font-weight: bold;
+        border: none;
+        border-radius: 6px;
+        cursor: pointer;
+        transition: 0.2s;
+      }
+
+      #start-btn {
+        background: #4caf50;
+        color: white;
+      }
+      #pause-btn {
+        background: #f44336;
+        color: white;
+      }
+      #shop-btn {
+        background: #9c27b0;
+        color: white;
+      }
+
+      #collect-btn {
+        background: #ffc107;
+        color: #222;
+        font-weight: bold;
+        position: absolute;
+        bottom: 30px;
+        left: 50%;
+        transform: translateX(-50%);
+      }
+
+      #score {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        color: gold;
+        font-size: 22px;
+        font-weight: bold;
+        text-shadow: 0 0 10px rgba(255, 215, 0, 0.8);
+      }
+
+      .coin {
+        position: absolute;
+        font-size: 32px;
+        user-select: none;
+        pointer-events: none;
+        z-index: 10;
+      }
+
+      #shurik-text {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) scale(0.8);
+        font-size: 48px;
+        font-weight: bold;
+        color: gold;
+        text-shadow: 0 0 20px #ff00ff, 0 0 40px #ff00ff;
+        opacity: 0;
+        transition: opacity 0.4s, transform 0.4s;
+        z-index: 3000;
+      }
+
+      #money {
+        position: absolute;
+        bottom: 80px;
+        left: 50%;
+        transform: translateX(-50%);
+        font-size: 28px;
+        color: #00ff99;
+        font-weight: bold;
+        text-shadow: 0 0 15px #00ffaa;
+      }
+
+      #bank {
+        position: absolute;
+        bottom: 30px;
+        left: 40px;
+        font-size: 22px;
+        color: #00e5ff;
+        font-weight: bold;
+        text-shadow: 0 0 10px #00eaff;
+      }
+
+      /* ========== DO'KON STILI ========== */
+      #shop {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.85);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 1000;
+      }
+
+      .shop-content {
+        background: linear-gradient(to bottom, #1a1a2e, #16213e);
+        width: 800px;
+        max-width: 90%;
+        height: 600px;
+        border-radius: 15px;
+        border: 2px solid gold;
+        padding: 20px;
+        position: relative;
+      }
+
+      .shop-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+      }
+
+      .shop-tabs {
+        display: flex;
+        gap: 10px;
+        margin-bottom: 20px;
+        flex-wrap: wrap;
+      }
+
+      .shop-tab {
+        padding: 10px 20px;
+        background: #2a2a4a;
+        border: none;
+        color: white;
+        border-radius: 8px;
+        cursor: pointer;
+      }
+
+      .shop-tab.active {
+        background: gold;
+        color: #000;
+        font-weight: bold;
+      }
+
+      .shop-items {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+        gap: 15px;
+        height: 450px;
+        overflow-y: auto;
+        padding: 10px;
+        background: rgba(0, 0, 0, 0.3);
+        border-radius: 10px;
+      }
+
+      .skin-item {
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid #555;
+        border-radius: 10px;
+        padding: 10px;
+        text-align: center;
+        transition: 0.2s;
+      }
+
+      .skin-item:hover {
+        background: rgba(255, 215, 0, 0.2);
+      }
+
+      .skin-icon {
+        font-size: 32px;
+        margin-bottom: 8px;
+      }
+
+      .skin-name {
+        font-size: 12px;
+        margin-bottom: 5px;
+      }
+
+      .skin-price {
+        color: #00ff99;
+        font-weight: bold;
+        font-size: 14px;
+      }
+
+      .btn-buy {
+        margin-top: 5px;
+        padding: 4px 8px;
+        font-size: 12px;
+        background: #4caf50;
+        color: white;
+        border: none;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+
+      .btn-buy:disabled {
+        background: #666;
+        cursor: not-allowed;
+      }
+
+      .close-shop {
+        position: absolute;
+        top: 15px;
+        right: 15px;
+        background: #f44336;
+        color: white;
+        border: none;
+        width: 30px;
+        height: 30px;
+        border-radius: 50%;
+        font-weight: bold;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="three-canvas"></canvas>
+
+    <div class="game-ui">
+      <div class="currency-panel">
+        <h2>🛒 Tanga Skinlari</h2>
+        <!-- Skinlar birin-ketin joylanadi -->
+        <div id="skins-list"></div>
+      </div>
+
+      <div class="game-area" id="game">
+        <div id="score">Tangalar: 0</div>
+
+        <div class="controls">
+          <button id="start-btn" class="btn">▶️ Boshlash</button>
+          <button id="pause-btn" class="btn">⏸️ To'xtatish</button>
+          <button id="shop-btn" class="btn">🛒 Do'kon</button>
+        </div>
+
+        <div id="shurik-text">5mingli boldiz</div>
+
+        <audio id="shurik-sound">
+          <source
+            src="https://cdn.pixabay.com/download/audio/2023/03/14/audio_15efc0c0b1.mp3?filename=success-1-6297.mp3"
+            type="audio/mpeg"
+          />
+        </audio>
+      </div>
+
+      <div id="money">Pul: 0 so'm</div>
+      <button id="collect-btn" class="btn">💰 Pulni oling</button>
+      <div id="bank">Hisobingiz: 0 so'm</div>
+    </div>
+
+    <!-- DO'KON MODALI -->
+    <div id="shop">
+      <div class="shop-content">
+        <button class="close-shop" onclick="closeShop()">×</button>
+        <div class="shop-header">
+          <h2 style="color: gold">🛒 Do'kon</h2>
+          <div>Hisobingiz: <span id="shop-balance">0</span> so'm</div>
+        </div>
+        <div class="shop-tabs">
+          <button class="shop-tab active" data-tab="coin">
+            Tanga Skinlari
+          </button>
+          <button class="shop-tab" data-tab="difficulty">
+            Qiyinlik Darajasi
+          </button>
+        </div>
+        <div class="shop-items" id="shop-items"></div>
+      </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/three@0.157.0/build/three.min.js"></script>
+    <script>
+      // ========== THREE.JS FON ==========
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(
+        45,
+        window.innerWidth / window.innerHeight,
+        0.1,
+        2000
+      );
+      camera.position.set(0, 0, 8);
+      const renderer = new THREE.WebGLRenderer({
+        canvas: document.getElementById("three-canvas"),
+        antialias: true,
+      });
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(window.devicePixelRatio);
+      scene.background = new THREE.Color(0x000011);
+
+      const starsGeometry = new THREE.BufferGeometry();
+      const starCount = 5000;
+      const starPositions = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount * 3; i++)
+        starPositions[i] = (Math.random() - 0.5) * 400;
+      starsGeometry.setAttribute(
+        "position",
+        new THREE.BufferAttribute(starPositions, 3)
+      );
+      const stars = new THREE.Points(
+        starsGeometry,
+        new THREE.PointsMaterial({ color: 0xffffff, size: 0.7 })
+      );
+      scene.add(stars);
+
+      const earth = new THREE.Mesh(
+        new THREE.SphereGeometry(2, 64, 64),
+        new THREE.MeshStandardMaterial({
+          map: new THREE.TextureLoader().load(
+            "https://upload.wikimedia.org/wikipedia/commons/9/97/The_Earth_seen_from_Apollo_17.jpg"
+          ),
+        })
+      );
+      scene.add(earth);
+
+      scene.add(new THREE.PointLight(0xffffff, 1.5, 0, 5, 5, 5));
+      scene.add(new THREE.AmbientLight(0x303030, 0.6));
+
+      function animate() {
+        requestAnimationFrame(animate);
+        earth.rotation.y += 0.0005;
+        renderer.render(scene, camera);
+      }
+      animate();
+
+      window.addEventListener("resize", () => {
+        camera.aspect = window.innerWidth / window.innerHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(window.innerWidth, window.innerHeight);
+      });
+
+      // ========== O'YIN VA DO'KON ==========
+      const game = document.getElementById("game");
+      const scoreDisplay = document.getElementById("score");
+      const moneyDisplay = document.getElementById("money");
+      const bankDisplay = document.getElementById("bank");
+      const shurikText = document.getElementById("shurik-text");
+      const shurikSound = document.getElementById("shurik-sound");
+      const startBtn = document.getElementById("start-btn");
+      const pauseBtn = document.getElementById("pause-btn");
+      const collectBtn = document.getElementById("collect-btn");
+      const shopBtn = document.getElementById("shop-btn");
+      const shopModal = document.getElementById("shop");
+      const shopItems = document.getElementById("shop-items");
+      const shopBalance = document.getElementById("shop-balance");
+      const skinsList = document.getElementById("skins-list");
+
+      let score = 0;
+      let bankBalance = 0;
+      let gameActive = false;
+      let mouseX = 450,
+        mouseY = 300;
+      const coins = [];
+      const coinsPerFirework = 50;
+
+      // Tanga skinlari (narxlari qimmatlashtirildi) - 1 dan 20gacha
+      const coinSkins = [
+        {
+          id: 1,
+          name: "Oddiy",
+          icon: "🪙",
+          price: 500,
+          owned: true,
+          active: true,
+        },
+        { id: 2, name: "Kumush", icon: "🪙", price: 1000, owned: false },
+        { id: 3, name: "Oltin", icon: "🪙", price: 2000, owned: false },
+        { id: 4, name: "Yashil", icon: "🟢", price: 3000, owned: false },
+        { id: 5, name: "Qizil", icon: "🔴", price: 4000, owned: false },
+        { id: 6, name: "Ko'k", icon: "🔵", price: 5000, owned: false },
+        { id: 7, name: "Yulduz", icon: "⭐", price: 7500, owned: false },
+        { id: 8, name: "Diamant", icon: "💎", price: 10000, owned: false },
+        { id: 9, name: "Galaktika", icon: "🌌", price: 15000, owned: false },
+        { id: 10, name: "Olov", icon: "🔥", price: 20000, owned: false },
+        { id: 11, name: "Kosmik", icon: "👽", price: 25000, owned: false },
+        { id: 12, name: "Qirollik", icon: "👑", price: 30000, owned: false },
+        { id: 13, name: "Sehrgar", icon: "🧙", price: 35000, owned: false },
+        { id: 14, name: "Robot", icon: "🤖", price: 40000, owned: false },
+        { id: 15, name: "Farishta", icon: "👼", price: 45000, owned: false },
+        { id: 16, name: "Bayram", icon: "🎉", price: 50000, owned: false },
+        { id: 17, name: "Samolyot", icon: "✈️", price: 60000, owned: false },
+        { id: 18, name: "Kit", icon: "🐋", price: 70000, owned: false },
+        { id: 19, name: "Ajdarho", icon: "🐉", price: 80000, owned: false },
+        { id: 20, name: "Yorqin", icon: "✨", price: 100000, owned: false },
+      ];
+
+      // Qiyinlik
+      let difficultyLevel = 1;
+      const maxDifficulty = 50;
+
+      function getDifficultyPrice(level) {
+        if (level === 1) return 0;
+        return (level - 1) * 1000;
+      }
+
+      function getCoinSpeed() {
+        return 2.3 + (difficultyLevel - 1) * 0.1;
+      }
+
+      let currentTab = "coin";
+      let activeCoinSkin = 1;
+
+      // Valyuta paneliga skinlarni chiqarish - narxlar oldiga
+      function renderSkinsInPanel() {
+        skinsList.innerHTML = "";
+        coinSkins.forEach((skin, index) => {
+          const skinEl = document.createElement("div");
+          skinEl.className = "skin-in-currency";
+          skinEl.innerHTML = `
+            <div style="display: flex; align-items: center; flex: 1;">
+              <span style="color: gold; font-weight: bold; width: 25px;">${
+                index + 1
+              }.</span>
+              <span class="skin-icon-small">${skin.icon}</span>
+              <span style="flex: 1;">${skin.name}</span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between; width: 150px;">
+              <span class="skin-price-small">${skin.price.toLocaleString()} so'm</span>
+              ${
+                skin.owned
+                  ? '<span style="color:#4caf50; margin-left:10px;">✅</span>'
+                  : '<span style="color:#ff4444; margin-left:10px;">❌</span>'
+              }
+            </div>
+          `;
+          skinsList.appendChild(skinEl);
+        });
+      }
+
+      // Do'kon boshqaruvi
+      function openShop() {
+        shopBalance.textContent = bankBalance.toLocaleString();
+        renderShopItems();
+        shopModal.style.display = "flex";
+      }
+
+      function closeShop() {
+        shopModal.style.display = "none";
+      }
+
+      function switchTab(tab) {
+        currentTab = tab;
+        document.querySelectorAll(".shop-tab").forEach((btn) => {
+          btn.classList.toggle("active", btn.dataset.tab === tab);
+        });
+        renderShopItems();
+      }
+
+      function renderShopItems() {
+        if (currentTab === "difficulty") {
+          renderDifficultyItems();
+          return;
+        }
+        const items = coinSkins;
+        shopItems.innerHTML = "";
+        items.forEach((skin) => {
+          const el = document.createElement("div");
+          el.className = "skin-item";
+          if (skin.id === activeCoinSkin) {
+            el.style.border = "2px solid gold";
+          }
+          el.innerHTML = `
+          <div class="skin-icon">${skin.icon}</div>
+          <div class="skin-name">${skin.name}</div>
+          <div class="skin-price">${skin.price.toLocaleString()} so'm</div>
+          ${
+            skin.owned
+              ? `<button class="btn-buy" onclick="activateSkin(${skin.id})">${
+                  skin.id === activeCoinSkin ? "Faol" : "Tanlash"
+                }</button>`
+              : `<button class="btn-buy" onclick="buySkin(${skin.id})" ${
+                  bankBalance < skin.price ? "disabled" : ""
+                }>Sotib olish</button>`
+          }
+        `;
+          shopItems.appendChild(el);
+        });
+      }
+
+      function renderDifficultyItems() {
+        shopItems.innerHTML = `
+        <div style="padding: 15px; color: gold; font-size: 18px; text-align: center; grid-column: 1 / -1;">
+          <h3>Joriy qiyinlik: ${difficultyLevel} / ${maxDifficulty}</h3>
+          <p>Har bir daraja tangalarning tezligini oshiradi!</p>
+        </div>
+      `;
+
+        if (difficultyLevel < maxDifficulty) {
+          const nextLevel = difficultyLevel + 1;
+          const price = getDifficultyPrice(nextLevel);
+          const canAfford = bankBalance >= price;
+
+          const item = document.createElement("div");
+          item.className = "skin-item";
+          item.style.gridColumn = "1 / -1";
+          item.innerHTML = `
+          <div class="skin-icon">⚡</div>
+          <div class="skin-name">Daraja ${nextLevel}</div>
+          <div class="skin-price">${price.toLocaleString()} so'm</div>
+          <button class="btn-buy" ${
+            !canAfford ? "disabled" : ""
+          } onclick="buyDifficulty(${nextLevel})">
+            ${canAfford ? "Sotib olish" : "Yetarli mablag' yo'q"}
+          </button>
+        `;
+          shopItems.appendChild(item);
+        } else {
+          const maxItem = document.createElement("div");
+          maxItem.className = "skin-item";
+          maxItem.style.gridColumn = "1 / -1";
+          maxItem.innerHTML = `<div style="color: gold; font-weight: bold;">🎉 Maksimal darajaga yetdingiz!</div>`;
+          shopItems.appendChild(maxItem);
+        }
+      }
+
+      // Do'kon uchun skin sotib olish
+      function buySkin(id) {
+        const skin = coinSkins.find((s) => s.id === id);
+        if (!skin || skin.owned || bankBalance < skin.price) return;
+
+        bankBalance -= skin.price;
+        skin.owned = true;
+
+        // Pulni oshirish (skin narxi bo'yicha)
+        bankBalance += skin.price; // Bu qo'shimcha pul qaytarish
+        bankDisplay.textContent = `Hisobingiz: ${bankBalance.toLocaleString()} so'm`;
+        shopBalance.textContent = bankBalance.toLocaleString();
+
+        renderSkinsInPanel();
+        renderShopItems();
+        alert(
+          `🎉 "${
+            skin.name
+          }" tanga skin sotib olindi! Sizga ${skin.price.toLocaleString()} so'm qo'shildi!`
+        );
+      }
+
+      function activateSkin(id) {
+        activeCoinSkin = id;
+        renderShopItems();
+        renderSkinsInPanel();
+        alert(
+          `✅ Tanga uchun "${
+            coinSkins.find((s) => s.id === id).name
+          }" skin tanlandi!`
+        );
+      }
+
+      function buyDifficulty(level) {
+        if (level <= difficultyLevel || level > maxDifficulty) return;
+        const price = getDifficultyPrice(level);
+        if (bankBalance < price) {
+          alert("Yetarli mablag' yo'q!");
+          return;
+        }
+
+        bankBalance -= price;
+        difficultyLevel = level;
+        bankDisplay.textContent = `Hisobingiz: ${bankBalance.toLocaleString()} so'm`;
+        shopBalance.textContent = bankBalance.toLocaleString();
+        alert(`🔥 Qiyinlik darajasi ${level} ga oshirildi!`);
+        renderShopItems();
+      }
+
+      // Tugmalar
+      shopBtn.addEventListener("click", openShop);
+      document.querySelectorAll(".shop-tab").forEach((btn) => {
+        btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+      });
+
+      game.addEventListener("mousemove", (e) => {
+        const rect = game.getBoundingClientRect();
+        mouseX = e.clientX - rect.left;
+        mouseY = e.clientY - rect.top;
+      });
+
+      function createCoin() {
+        if (!gameActive) return;
+        const coin = document.createElement("div");
+        coin.classList.add("coin");
+        coin.innerHTML =
+          coinSkins.find((s) => s.id === activeCoinSkin)?.icon || "🪙";
+        const startX = 30 + Math.random() * (game.clientWidth - 60);
+        const startY = 30 + Math.random() * (game.clientHeight - 60);
+        coin.style.left = `${startX}px`;
+        coin.style.top = `${startY}px`;
+        coin.dx = (Math.random() - 0.5) * 2;
+        coin.dy = (Math.random() - 0.5) * 2;
+        game.appendChild(coin);
+        coins.push(coin);
+      }
+
+      function distance(x1, y1, x2, y2) {
+        return Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+      }
+
+      function moveAndCheckCoins() {
+        if (!gameActive) return;
+        const border = 5;
+        const maxX = game.clientWidth - 60 - border;
+        const maxY = game.clientHeight - 60 - border;
+        const speed = getCoinSpeed();
+
+        for (let i = coins.length - 1; i >= 0; i--) {
+          const coin = coins[i];
+          let x = parseFloat(coin.style.left) || 0;
+          let y = parseFloat(coin.style.top) || 0;
+
+          x += coin.dx * speed;
+          y += coin.dy * speed;
+
+          if (x <= border || x >= maxX) coin.dx *= -1;
+          if (y <= border || y >= maxY) coin.dy *= -1;
+
+          coin.style.left = `${x}px`;
+          coin.style.top = `${y}px`;
+
+          const coinCenterX = x + 16;
+          const coinCenterY = y + 16;
+          if (distance(mouseX, mouseY, coinCenterX, coinCenterY) < 55) {
+            score++;
+            const money = score * 100;
+            scoreDisplay.textContent = `Tangalar: ${score}`;
+            moneyDisplay.textContent = `Pul: ${money.toLocaleString()} so'm`;
+
+            coin.remove();
+            coins.splice(i, 1);
+            createCoin();
+
+            if (score % coinsPerFirework === 0) {
+              shurikSound.currentTime = 0;
+              shurikSound
+                .play()
+                .catch((e) => console.log("Audio play error:", e));
+              shurikText.style.opacity = "1";
+              setTimeout(() => (shurikText.style.opacity = "0"), 2000);
+            }
+          }
+        }
+        requestAnimationFrame(moveAndCheckCoins);
+      }
+
+      function startGame() {
+        if (gameActive) return;
+        gameActive = true;
+        score = 0;
+        scoreDisplay.textContent = "Tangalar: 0";
+        moneyDisplay.textContent = "Pul: 0 so'm";
+        for (let i = 0; i < 6; i++) setTimeout(createCoin, i * 200);
+        moveAndCheckCoins();
+      }
+
+      function pauseGame() {
+        gameActive = false;
+        coins.forEach((coin) => coin.remove());
+        coins.length = 0;
+      }
+
+      collectBtn.addEventListener("click", () => {
+        const totalMoney = score * 100;
+        if (totalMoney > 0) {
+          bankBalance += totalMoney;
+          bankDisplay.textContent = `Hisobingiz: ${bankBalance.toLocaleString()} so'm`;
+          shopBalance.textContent = bankBalance.toLocaleString();
+          score = 0;
+          moneyDisplay.textContent = "Pul: 0 so'm";
+          scoreDisplay.textContent = "Tangalar: 0";
+          alert("✅ Pul hisobingizga o'tkazildi!");
+        } else {
+          alert("😅 Sizda hali pul yo'q!");
+        }
+      });
+
+      startBtn.addEventListener("click", startGame);
+      pauseBtn.addEventListener("click", pauseGame);
+
+      // Dastlabki render
+      renderSkinsInPanel();
+    </script>
+  </body>
+</html>
